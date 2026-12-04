@@ -33,9 +33,10 @@ Delete the repo and run `nix store gc` to remove everything.
 
 ## Board controls
 
-- LED0 blinks while searching for a network and stays on once joined; the board retries every 30 s.
+- LED0 (PD12, red on this board) blinks while searching for a network and stays on once joined; the board retries every 30 s.
 - BTN0: short press retries joining, hold 5 s to leave the network.
-- LED1 mirrors the PIR state.
+- LED1 (PD11) mirrors the PIR state.
+- The LED next to the USB socket belongs to the on-board J-Link debugger and blinks whenever no USB host is attached (e.g. on a charger); the firmware cannot control it.
 
 ## PIR wiring
 
