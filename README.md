@@ -29,8 +29,6 @@ Needs `.deps/` (gitignored, ~2.5 GB):
 - `slc_cli/`, `python/`, `zap/` — from `https://updates.silabs.com/studio/v6/updates/update_site/archives/` (slc-cli 6.0.22, python 3.10.3, zap 2026.06.17, macOS aarch64)
 - `home/` — slc/zap state, created on first run; slc needs `slc configuration --sdk` and `slc signature trust --sdk` once
 
-Delete the repo and run `nix store gc` to remove everything.
-
 ## Board controls
 
 - LED0 (PD12, red on this board) blinks while searching for a network and stays on once joined; the board retries every 30 s.
