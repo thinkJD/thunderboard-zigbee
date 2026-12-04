@@ -1,0 +1,76 @@
+project_name: thunderboard
+label: thunderboard
+package: Zigbee
+category: Zigbee Application
+quality: production
+
+component:
+  - id: iostream_usart
+    instance: [vcom]
+  - id: zigbee_debug_print
+  - id: simple_led
+    instance: [led0, led1]
+  - id: simple_button
+    instance: [btn0]
+  - id: i2cspm
+    instance: [sensor]
+  - id: gpiointerrupt
+  - id: udelay
+  - id: si70xx_driver
+  - id: bmp280_driver
+  - id: si1133_driver
+  - id: emlib_adc
+  - id: zigbee_pro_stack
+  - id: zigbee_source_route
+  - id: zigbee_zcl_framework_core
+  - id: zigbee_multi_network_stub
+  - id: zigbee_binding_table
+  - id: zigbee_counters
+  - id: zigbee_network_steering
+  - id: zigbee_packet_validate
+  - id: zigbee_scan_dispatch
+  - id: zigbee_update_tc_link_key
+  - id: zigbee_debug_basic
+  - id: zigbee_install_code
+  - id: zigbee_basic
+  - id: zigbee_identify
+  - id: zigbee_reporting
+
+configuration:
+  - name: SL_BOARD_ENABLE_VCOM
+    value: 1
+  - name: SLI_ZIGBEE_PRIMARY_NETWORK_DEVICE_TYPE
+    value: SLI_ZIGBEE_NETWORK_DEVICE_TYPE_ROUTER
+  - name: SLI_ZIGBEE_PRIMARY_NETWORK_SECURITY_TYPE
+    value: SLI_ZIGBEE_NETWORK_SECURITY_TYPE_3_0
+  - name: EMBER_BINDING_TABLE_SIZE
+    value: 10
+  - name: EMBER_AF_PLUGIN_REPORTING_TABLE_SIZE
+    value: 16
+  - name: NVM3_DEFAULT_NVM_SIZE
+    value: 36864
+
+source:
+  - path: main.c
+  - path: app.c
+  - path: sensors.c
+
+include:
+  - path: ./
+    file_list:
+      - path: sensors.h
+
+config_file:
+  - path: config/zcl/zcl_config.zap
+    file_id: zap_configuration_file_id
+    directory: zcl
+  - path: config/sl_iostream_usart_vcom_config.h
+    override: {component: iostream_usart, file_id: iostream_usart_config, instance: vcom}
+  - path: config/sl_simple_led_led0_config.h
+    override: {component: simple_led, file_id: simple_led_config, instance: led0}
+  - path: config/sl_simple_led_led1_config.h
+    override: {component: simple_led, file_id: simple_led_config, instance: led1}
+  - path: config/sl_simple_button_btn0_config.h
+    override: {component: simple_button, file_id: simple_button_config, instance: btn0}
+  - path: config/sl_i2cspm_sensor_config.h
+    override: {component: i2cspm, file_id: i2cspm_config, instance: sensor}

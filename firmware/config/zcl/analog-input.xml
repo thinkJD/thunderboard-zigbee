@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<configurator>
+  <domain name="General"/>
+  <cluster>
+    <name>Analog Input (Basic)</name>
+    <domain>General</domain>
+    <description>Analog input value with engineering units.</description>
+    <code>0x000C</code>
+    <define>ANALOG_INPUT_BASIC_CLUSTER</define>
+    <client tick="false" init="false">true</client>
+    <server tick="false" init="false">true</server>
+    <globalAttribute side="either" code="0xFFFD" value="1"/>
+    <attribute side="server" code="0x001C" define="ANALOG_INPUT_DESCRIPTION" type="CHAR_STRING" length="16" writable="false" default="" optional="true">description</attribute>
+    <attribute side="server" code="0x0051" define="ANALOG_INPUT_OUT_OF_SERVICE" type="BOOLEAN" writable="false" default="0x00" optional="false">out of service</attribute>
+    <attribute side="server" code="0x0055" define="ANALOG_INPUT_PRESENT_VALUE" type="FLOAT_SINGLE" writable="false" reportable="true" default="0" optional="false">present value</attribute>
+    <attribute side="server" code="0x006F" define="ANALOG_INPUT_STATUS_FLAGS" type="BITMAP8" writable="false" default="0x00" optional="false">status flags</attribute>
+    <attribute side="server" code="0x0075" define="ANALOG_INPUT_ENGINEERING_UNITS" type="ENUM16" writable="false" default="0x005F" optional="true">engineering units</attribute>
+  </cluster>
+</configurator>
