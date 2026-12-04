@@ -31,6 +31,7 @@
 #define JOIN_RETRY_INTERVAL_MS       30000
 #define LED_BLINK_INTERVAL_MS        250
 #define LEAVE_HOLD_TIME_MS           5000
+#define JOIN_BOOT_DELAY_MS           5000
 
 static sl_zigbee_event_t sensor_event;
 static sl_zigbee_event_t join_event;
@@ -64,7 +65,7 @@ void emberAfMainInitCallback(void)
 
   sl_zigbee_event_set_active(&sensor_event);
   sl_zigbee_event_set_active(&occupancy_event);
-  sl_zigbee_event_set_active(&join_event);
+  sl_zigbee_event_set_delay_ms(&join_event, JOIN_BOOT_DELAY_MS);
 }
 
 void emberAfStackStatusCallback(EmberStatus status)
@@ -84,8 +85,10 @@ void emberAfPluginNetworkSteeringCompleteCallback(EmberStatus status,
                                                   uint8_t finalState)
 {
   sl_zigbee_app_debug_print("Join %s: 0x%02X\n", status == EMBER_SUCCESS ? "done" : "failed", status);
-  if (status != EMBER_SUCCESS) {
-    sl_zigbee_event_set_inactive(&join_led_event);
+  sl_zigbee_event_set_inactive(&join_led_event);
+  if (status == EMBER_SUCCESS) {
+    sl_led_turn_on(&sl_led_led0);
+  } else {
     sl_led_turn_off(&sl_led_led0);
     sl_zigbee_event_set_delay_ms(&join_event, JOIN_RETRY_INTERVAL_MS);
   }
@@ -155,7 +158,7 @@ static void sensor_event_handler(sl_zigbee_event_t *event)
 
 static void join_event_handler(sl_zigbee_event_t *event)
 {
-  if (is_joined()) {
+  if (emberAfNetworkState() != EMBER_NO_NETWORK) {
     return;
   }
   if (emberAfPluginNetworkSteeringStart() == EMBER_SUCCESS) {
