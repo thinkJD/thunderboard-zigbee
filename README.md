@@ -2,6 +2,8 @@
 
 Zigbee 3.0 router firmware for the Silicon Labs Thunderboard Sense (SLTB001A, EFR32MG1P132F256GM48) that exposes all on-board sensors plus an external PIR to Zigbee2MQTT.
 
+Written largely with an AI coding assistant (Claude Code). It works: it runs on my board, joined to Zigbee2MQTT 2.x, with all sensors and the PIR reporting in Home Assistant. The code has not been reviewed in depth, so use it at your own risk.
+
 | Value | Source | Zigbee | Zigbee2MQTT |
 |---|---|---|---|
 | Temperature, humidity | Si7021 | ep 1, 0x0402 / 0x0405 | `temperature`, `humidity` |
