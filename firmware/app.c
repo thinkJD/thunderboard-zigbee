@@ -27,26 +27,30 @@
 #define PIR_PORT                     gpioPortF
 #define PIR_PIN                      5
 
-#define SENSOR_INTERVAL_MS           10000
+#define SENSOR_INTERVAL_MS           30000
 #define JOIN_RETRY_INTERVAL_MS       30000
 #define LED_BLINK_INTERVAL_MS        250
 #define LEAVE_HOLD_TIME_MS           5000
 #define JOIN_BOOT_DELAY_MS           5000
+#define JOINED_LED_ON_MS             5000
 
 static sl_zigbee_event_t sensor_event;
 static sl_zigbee_event_t join_event;
 static sl_zigbee_event_t join_led_event;
+static sl_zigbee_event_t joined_led_off_event;
 static sl_zigbee_event_t occupancy_event;
 static uint32_t button_pressed_at_ms;
 
 static void sensor_event_handler(sl_zigbee_event_t *event);
 static void join_event_handler(sl_zigbee_event_t *event);
 static void join_led_event_handler(sl_zigbee_event_t *event);
+static void joined_led_off_event_handler(sl_zigbee_event_t *event);
 static void occupancy_event_handler(sl_zigbee_event_t *event);
 static void pir_interrupt_handler(uint8_t pin);
 static void write_attribute(uint8_t endpoint, EmberAfClusterId cluster, EmberAfAttributeId attribute,
                             void *value, EmberAfAttributeType type);
 static void write_analog_input(uint8_t endpoint, float value);
+static void show_joined(void);
 static bool is_joined(void);
 
 void emberAfMainInitCallback(void)
@@ -56,6 +60,7 @@ void emberAfMainInitCallback(void)
   sl_zigbee_event_init(&sensor_event, sensor_event_handler);
   sl_zigbee_event_init(&join_event, join_event_handler);
   sl_zigbee_event_init(&join_led_event, join_led_event_handler);
+  sl_zigbee_event_init(&joined_led_off_event, joined_led_off_event_handler);
   sl_zigbee_event_init(&occupancy_event, occupancy_event_handler);
 
   GPIO_PinModeSet(PIR_PORT, PIR_PIN, gpioModeInputPullFilter, 0);
@@ -71,8 +76,7 @@ void emberAfMainInitCallback(void)
 void emberAfStackStatusCallback(EmberStatus status)
 {
   if (status == EMBER_NETWORK_UP) {
-    sl_zigbee_event_set_inactive(&join_led_event);
-    sl_led_turn_on(&sl_led_led0);
+    show_joined();
   } else if (status == EMBER_NETWORK_DOWN && !is_joined()) {
     sl_led_turn_off(&sl_led_led0);
     sl_zigbee_event_set_delay_ms(&join_event, JOIN_RETRY_INTERVAL_MS);
@@ -85,10 +89,10 @@ void emberAfPluginNetworkSteeringCompleteCallback(EmberStatus status,
                                                   uint8_t finalState)
 {
   sl_zigbee_app_debug_print("Join %s: 0x%02X\n", status == EMBER_SUCCESS ? "done" : "failed", status);
-  sl_zigbee_event_set_inactive(&join_led_event);
   if (status == EMBER_SUCCESS) {
-    sl_led_turn_on(&sl_led_led0);
+    show_joined();
   } else {
+    sl_zigbee_event_set_inactive(&join_led_event);
     sl_led_turn_off(&sl_led_led0);
     sl_zigbee_event_set_delay_ms(&join_event, JOIN_RETRY_INTERVAL_MS);
   }
@@ -121,7 +125,7 @@ void sl_button_on_change(const sl_button_t *handle)
 
 static void sensor_event_handler(sl_zigbee_event_t *event)
 {
-  sensor_readings_t readings;
+  sensor_readings_t readings = { 0 };
   sensors_read(&readings);
 
   if (readings.env_valid) {
@@ -147,11 +151,11 @@ static void sensor_event_handler(sl_zigbee_event_t *event)
   }
   write_analog_input(SOUND_ENDPOINT, readings.sound_level_db);
 
-  sl_zigbee_app_debug_print("T=%ld mC RH=%lu m%% P=%d hPa L=%d lx UV=%d/10 CO2=%u TVOC=%u snd=%d dB\n",
+  sl_zigbee_app_debug_print("T=%ld mC RH=%lu m%% P=%d hPa L=%d lx UV=%d/10 CO2=%u TVOC=%u%s snd=%d dB\n",
                             readings.temperature_milli_celsius, readings.humidity_milli_percent,
                             (int)readings.pressure_hpa, (int)readings.illuminance_lux,
                             (int)(readings.uv_index * 10), readings.eco2_ppm, readings.tvoc_ppb,
-                            (int)readings.sound_level_db);
+                            readings.air_valid ? "" : " (no new data)", (int)readings.sound_level_db);
 
   sl_zigbee_event_set_delay_ms(event, SENSOR_INTERVAL_MS);
 }
@@ -172,6 +176,12 @@ static void join_led_event_handler(sl_zigbee_event_t *event)
 {
   sl_led_toggle(&sl_led_led0);
   sl_zigbee_event_set_delay_ms(event, LED_BLINK_INTERVAL_MS);
+}
+
+static void joined_led_off_event_handler(sl_zigbee_event_t *event)
+{
+  (void)event;
+  sl_led_turn_off(&sl_led_led0);
 }
 
 static void occupancy_event_handler(sl_zigbee_event_t *event)
@@ -196,6 +206,13 @@ static void write_attribute(uint8_t endpoint, EmberAfClusterId cluster, EmberAfA
 static void write_analog_input(uint8_t endpoint, float value)
 {
   write_attribute(endpoint, CLUSTER_ANALOG_INPUT, ATTRIBUTE_PRESENT_VALUE, &value, ZCL_FLOAT_SINGLE_ATTRIBUTE_TYPE);
+}
+
+static void show_joined(void)
+{
+  sl_zigbee_event_set_inactive(&join_led_event);
+  sl_led_turn_on(&sl_led_led0);
+  sl_zigbee_event_set_delay_ms(&joined_led_off_event, JOINED_LED_ON_MS);
 }
 
 static bool is_joined(void)

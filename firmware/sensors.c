@@ -27,10 +27,15 @@
 #define CCS811_REG_ENV_DATA             0x05
 #define CCS811_REG_HW_ID                0x20
 #define CCS811_REG_APP_START            0xF4
+#define CCS811_REG_SW_RESET             0xFF
 #define CCS811_HW_ID                    0x81
+#define CCS811_STATUS_ERROR             0x01
 #define CCS811_STATUS_DATA_READY        0x08
 #define CCS811_STATUS_FW_MODE           0x80
-#define CCS811_DRIVE_MODE_1SEC          0x10
+#define CCS811_DRIVE_MODE_10SEC         0x20
+#define CCS811_ECO2_MIN_PPM             400
+#define CCS811_ECO2_MAX_PPM             8192
+#define CCS811_TVOC_MAX_PPB             1187
 
 #define MIC_SAMPLE_COUNT                1024
 #define MIC_FULL_SCALE_TO_SPL_OFFSET_DB 102.0f
@@ -81,10 +86,10 @@ void sensors_read(sensor_readings_t *readings)
 
   readings->air_valid = false;
   if (ccs811_present) {
-    if (readings->env_valid) {
+    readings->air_valid = ccs811_read(&readings->eco2_ppm, &readings->tvoc_ppb);
+    if (readings->air_valid && readings->env_valid) {
       ccs811_set_environment(readings->temperature_milli_celsius, readings->humidity_milli_percent);
     }
-    readings->air_valid = ccs811_read(&readings->eco2_ppm, &readings->tvoc_ppb);
   }
 
   readings->sound_level_db = mic_measure_sound_level_db();
@@ -105,8 +110,11 @@ static bool ccs811_init(void)
   uint8_t hardware_id = 0;
   uint8_t status = 0;
   uint8_t app_start = CCS811_REG_APP_START;
-  uint8_t meas_mode[2] = { CCS811_REG_MEAS_MODE, CCS811_DRIVE_MODE_1SEC };
+  uint8_t meas_mode[2] = { CCS811_REG_MEAS_MODE, CCS811_DRIVE_MODE_10SEC };
+  uint8_t sw_reset[5] = { CCS811_REG_SW_RESET, 0x11, 0xE5, 0x72, 0x8A };
 
+  i2c_write(CCS811_ADDRESS, sw_reset, sizeof(sw_reset));
+  sl_sleeptimer_delay_millisecond(5);
   if (!i2c_write_read(CCS811_ADDRESS, CCS811_REG_HW_ID, &hardware_id, 1) || hardware_id != CCS811_HW_ID) {
     return false;
   }
@@ -123,12 +131,12 @@ static bool ccs811_read(uint16_t *eco2_ppm, uint16_t *tvoc_ppb)
   uint8_t result[5];
 
   if (!i2c_write_read(CCS811_ADDRESS, CCS811_REG_ALG_RESULT_DATA, result, sizeof(result))
-      || !(result[4] & CCS811_STATUS_DATA_READY)) {
+      || !(result[4] & CCS811_STATUS_DATA_READY) || (result[4] & CCS811_STATUS_ERROR)) {
     return false;
   }
   *eco2_ppm = (uint16_t)((result[0] << 8) | result[1]);
   *tvoc_ppb = (uint16_t)((result[2] << 8) | result[3]);
-  return true;
+  return *eco2_ppm >= CCS811_ECO2_MIN_PPM && *eco2_ppm <= CCS811_ECO2_MAX_PPM && *tvoc_ppb <= CCS811_TVOC_MAX_PPB;
 }
 
 static void ccs811_set_environment(int32_t temperature_milli_celsius, uint32_t humidity_milli_percent)

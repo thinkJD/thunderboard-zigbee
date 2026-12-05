@@ -33,7 +33,7 @@ Needs `.deps/` (gitignored, ~2.5 GB):
 
 ## Board controls
 
-- LED0 (PD12, red on this board) blinks while searching for a network and stays on once joined; the board retries every 30 s.
+- LED0 (PD12, red on this board) blinks while searching for a network and lights for 5 s once joined; the board retries every 30 s.
 - BTN0: short press retries joining, hold 5 s to leave the network.
 - LED1 (PD11) mirrors the PIR state.
 - The LED next to the USB socket belongs to the on-board J-Link debugger and blinks whenever no USB host is attached (e.g. on a charger); the firmware cannot control it.
@@ -57,4 +57,6 @@ Needs `.deps/` (gitignored, ~2.5 GB):
 - GSDK 4.0.2 has no board definition for BRD4160A; pins come from RIOT OS `boards/sltb001a` and the board user guide UG250. Sensor power domains are switched by the on-board EFM8 controller at I2C 0x48 (wake pin PD10).
 - slc forces the SDK's ZCL index, which lacks the Analog Input cluster, so `make generate` reruns zap-cli with `firmware/config/zcl/zcl-zap.json` (adds `analog-input.xml`). The `.zap` file uses the old feature level 67 format because zap 2026 drops endpoints from newer-format files with these templates.
 - The factory firmware sleeps too fast for OpenOCD's reset-halt, so `make flash` halts and writes directly, retrying up to 10 times.
-- Temperature reads a few degrees high on USB because the board heats itself. The CCS811 needs about 20 minutes of warm-up (48 h on first use). Sound level is an uncalibrated estimate from the mic's datasheet sensitivity.
+- Sensors are sampled every 30 s. Each value is reported at most once a minute and only on a real change (0.2 °C, 1 % RH, 1 hPa, ~10 % light, 50 ppm CO2, 20 ppb TVOC, 0.5 UV, 3 dB), and at least every 30 minutes; occupancy is reported immediately.
+- The CCS811 runs in its 10 s mode to keep self-heating down; its 60 s mode never signalled new data on this board.
+- Temperature reads a few degrees high on USB because the board heats itself; set `temperature_calibration` in Zigbee2MQTT against a reference thermometer. The CCS811 needs about 20 minutes of warm-up (48 h on first use). Sound level is an uncalibrated estimate from the mic's datasheet sensitivity.
